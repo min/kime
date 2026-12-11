@@ -1,0 +1,235 @@
+# XcodeGen spec for the on-device Kime vs Texture benchmarks. Regenerate the project with:
+#   cd Benchmarks && xcodegen generate
+# The generated Benchmarks.xcodeproj is committed. Run everything with scripts/bench.sh.
+#
+# The AsyncDisplayKit target compiles upstream Texture (v3.2.0 @ d8aa8c7) from
+# ../.upstream/Texture/Source, which Benchmarks/fetch-texture.sh provides. Upstream is never edited:
+# its optional integrations (PINRemoteImage, IGListKit, Yoga, Video, MapKit, Photos, AssetsLibrary)
+# are compiled out with the AS_* / YOGA macros and __has_include checks of ASAvailability.h.
+name: Benchmarks
+options:
+  bundleIdPrefix: dev.kime.bench
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+packages:
+  Kime:
+    path: ..
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # Benchmarks run optimised; keep Release identical in every target.
+  configs:
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      SWIFT_COMPILATION_MODE: wholemodule
+      GCC_OPTIMIZATION_LEVEL: s
+      ENABLE_TESTABILITY: NO
+      ENABLE_NS_ASSERTIONS: NO
+      VALIDATE_PRODUCT: NO
+targets:
+  BenchHost:
+    type: application
+    platform: iOS
+    sources:
+      - path: BenchHost
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kime.bench.host
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: BenchHost/Info.plist
+    info:
+      path: BenchHost/Info.plist
+      properties:
+        CFBundleDisplayName: BenchHost
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        # Lets CADisplayLink run at the panel's full rate (120 Hz on ProMotion iPhones).
+        CADisableMinimumFrameDurationOnPhone: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+
+  AsyncDisplayKit:
+    type: framework.static
+    platform: iOS
+    sources:
+      - path: ../.upstream/Texture/Source
+        name: Texture
+        headerVisibility: public
+        excludes:
+          - Info.plist
+          - AsyncDisplayKit.modulemap
+          - tvOS/**
+    settings:
+      base:
+        PRODUCT_NAME: AsyncDisplayKit
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kime.bench.AsyncDisplayKit
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        MODULEMAP_FILE: $(SRCROOT)/../.upstream/Texture/Source/AsyncDisplayKit.modulemap
+        CLANG_ENABLE_OBJC_ARC: YES
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++17
+        CLANG_CXX_LIBRARY: libc++
+        # Upstream podspec: compiler_flags '-fno-exceptions'. Upstream warnings are not ours to fix.
+        OTHER_CFLAGS: "-fno-exceptions -w"
+        GCC_TREAT_WARNINGS_AS_ERRORS: NO
+        CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER: NO
+        CLANG_WARN_DOCUMENTATION_COMMENTS: NO
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - AS_USE_VIDEO=1
+          - AS_USE_PHOTOS=0
+          - AS_USE_MAPKIT=1
+          - AS_USE_ASSETS_LIBRARY=0
+          - AS_ENABLE_TEXTNODE=1
+        SKIP_INSTALL: YES
+
+  KimeBench:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: KimeBench
+      - path: Shared
+    dependencies:
+      - target: BenchHost
+      - package: Kime
+        product: Kime
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/BenchHost.app/BenchHost
+        BUNDLE_LOADER: $(TEST_HOST)
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kime.bench.KimeBench
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) BENCH_KIME"
+
+  TextureBench:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TextureBench
+      - path: Shared
+    dependencies:
+      - target: BenchHost
+      - target: AsyncDisplayKit
+      - sdk: AVFoundation.framework
+      - sdk: CoreMedia.framework
+      - sdk: MapKit.framework
+      - sdk: CoreLocation.framework
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/BenchHost.app/BenchHost
+        BUNDLE_LOADER: $(TEST_HOST)
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kime.bench.TextureBench
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) BENCH_TEXTURE"
+        OTHER_SWIFT_FLAGS: "$(inherited) -Xcc -DAS_USE_VIDEO=1 -Xcc -DAS_USE_MAPKIT=1"
+        # Texture is a static ObjC++ library with categories.
+        OTHER_LDFLAGS: "$(inherited) -ObjC -lc++"
+
+  # Tests/KimeNodesTests/Text/TextNodePerformanceTests.swift, unchanged, hosted by BenchHost so that it
+  # can run on a device (SwiftPM test targets cannot). It uses `@testable import KimeNodes`, so the
+  # KimeNodesPerf scheme is built with ENABLE_TESTABILITY=YES on the command line (scripts/bench.sh).
+  KimeTestSupport:
+    type: framework.static
+    platform: iOS
+    sources:
+      - path: KimeNodesPerf/Support
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kime.bench.KimeTestSupport
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+
+  KimeNodesPerf:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: KimeNodesPerf
+        excludes:
+          - Support/**
+      - path: ../Tests/KimeNodesTests/Text/TextNodePerformanceTests.swift
+        group: KimeNodesPerf
+      - path: ../Tests/KimeTestSupport/Fixtures/TestResources/AttributedStringsFixture0.plist
+        group: KimeNodesPerf
+        buildPhase: resources
+    dependencies:
+      - target: BenchHost
+      - target: KimeTestSupport
+      - package: Kime
+        product: KimeNodes
+      - package: Kime
+        product: KimeText
+      - package: Kime
+        product: KimeDisplay
+      - package: Kime
+        product: KimeLayout
+      - package: Kime
+        product: KimeCore
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/BenchHost.app/BenchHost
+        BUNDLE_LOADER: $(TEST_HOST)
+        PRODUCT_BUNDLE_IDENTIFIER: dev.kime.bench.KimeNodesPerf
+        # The test calls `package` API, so it must compile as part of the Kime package. SwiftPM names a
+        # local package after its directory; scripts/bench.sh passes the right value.
+        KIME_PACKAGE_NAME: kime
+        OTHER_SWIFT_FLAGS: "$(inherited) -package-name $(KIME_PACKAGE_NAME)"
+
+schemes:
+  KimeNodesPerf:
+    build:
+      targets:
+        BenchHost: all
+        KimeNodesPerf: [test]
+    test:
+      config: Release
+      gatherCoverageData: false
+      environmentVariables:
+        KIME_PERF: "1"
+      targets:
+        - KimeNodesPerf
+  Benchmarks:
+    build:
+      targets:
+        BenchHost: all
+        KimeBench: [test]
+        TextureBench: [test]
+    test:
+      config: Release
+      gatherCoverageData: false
+      targets:
+        - KimeBench
+        - TextureBench
+    run:
+      config: Release
+  KimeBenchmarks:
+    build:
+      targets:
+        BenchHost: all
+        KimeBench: [test]
+    test:
+      config: Release
+      gatherCoverageData: false
+      targets:
+        - KimeBench
+    run:
+      config: Release

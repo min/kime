@@ -1,0 +1,27 @@
+--swiftversion 6.0
+--indent 4
+--maxwidth 120
+--commas always
+--trimwhitespace always
+--self remove
+--patternlet inline
+--stripunusedargs closure-only
+--ranges no-space
+--operatorfunc spaced
+--elseposition same-line
+--guardelse same-line
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--funcattributes same-line
+--typeattributes same-line
+--storedvarattrs same-line
+--computedvarattrs same-line
+--header strip
+--enable sortDeclarations
+# redundantSendable strips `Sendable` conformances it thinks are implied, but
+# enums/structs are NOT always implicitly Sendable — dropping it can be a real
+# regression. Preserve Kime's isolation-first modifiers (`nonisolated public`),
+# Swift Testing `@Suite` attributes, and test force-unwraps.
+--disable redundantClosure,redundantInit,redundantSendable,wrapMultilineStatementBraces,modifierOrder,noForceUnwrapInTests,redundantSwiftTestingSuite,preferKeyPath
+--exclude .upstream,.build,.build-tsan,.dd,.dd-tsan,.dd-tvos,.dd-bench,.dd-integrations,.swiftpm,DerivedData,Benchmarks/Benchmarks.xcodeproj,**/*.generated.swift

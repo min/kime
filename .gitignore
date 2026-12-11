@@ -1,0 +1,37 @@
+# Build & verification artifacts
+.build/
+.build-tsan/
+.build-artifacts/
+build/
+.swiftpm/
+DerivedData/
+.dd/
+.dd-tsan/
+.dd-tvos/
+.dd-bench/
+.dd-integrations/
+*.xcresult
+*.trace
+*.xcarchive
+Package.resolved
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+
+# Upstream reference checkout
+.upstream/
+
+# Local agent / editor / OS state
+.claude/worktrees/
+.claude/.cc-writes/
+.DS_Store
+
+# Secrets & signing material
+.env
+.env.*
+*.p12
+*.mobileprovision
+*.cer

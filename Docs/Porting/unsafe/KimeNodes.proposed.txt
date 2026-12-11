@@ -1,0 +1,5 @@
+# KimeNodes unsafe concurrency escapes (proposed). Format: path | symbol on the line | invariant.
+# None. Every node subclass keeps its off-main state in a nonisolated `let` Mutex (Synchronization),
+# used as a leaf lock, and its UIKit/AVFoundation/MapKit objects as main-actor stored properties.
+# Non-Sendable SDK types (AVAsset, AVAudioMix, MKAnnotation, MKMapSnapshotter.Options,
+# PHImageRequestOptions, AnyHashable) are kept on the main actor or replaced by Sendable value types.

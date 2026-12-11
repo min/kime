@@ -1,0 +1,4 @@
+# KimeNodes group C (controls) unsafe concurrency escapes (proposed). Format: path | symbol on the line | invariant.
+# None. ControlNode, ButtonNode and ScrollNode keep their off-main state in nonisolated `let` Mutexes
+# (controlStorage, buttonStorage, scrollStorage) used as leaf locks; the dispatch table's entries are
+# Sendable (weak target box, @Sendable handlers, AsyncStream continuations).

@@ -1,0 +1,3 @@
+# KimeText unsafe-annotation proposals (spec pass). Format: path | symbol on the line | invariant.
+Sources/KimeText/Shared/AttributedText.swift | AttributedText | holds a private immutable NSAttributedString copy (made with copy() at init) that is never mutated or exposed as mutable; concurrent reads of an immutable NSAttributedString are safe, so no lock is needed
+Sources/KimeText/CoreText/CoreTextBox.swift | CoreTextBox | wraps only immutable CoreFoundation objects (CTLine, CTFrame, CTRunDelegate, CGPath) created once and never mutated afterwards; immutable CF objects are safe to read from any thread, so no lock is needed

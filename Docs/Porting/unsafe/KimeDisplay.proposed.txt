@@ -1,0 +1,6 @@
+# KimeDisplay unsafe concurrency escapes (proposed). Format: path | symbol on the line | invariant.
+# DisplayNode and NodeController themselves are checked Sendable: both classes are @MainActor, with
+# every member that runs on any task marked nonisolated. Each keeps its mutable state in one storage
+# object, and those two storage classes are the only escapes.
+Sources/KimeDisplay/DisplayNode.swift | DisplayNodeStorage | owned by exactly one DisplayNode (a nonisolated let created with it) and never handed out; every stored property is read and written only while holding that node's instanceLock (RecursiveUnfairLock); properties holding UIKit objects (_view, _layer, _placeholderLayer, _clipCornerLayers, _pendingLayoutTransitionContext) are additionally created, used and released on the main thread only, and the node's deinit hands the view and layers to MainThread.releaseOnMain
+Sources/KimeDisplay/NodeController.swift | NodeControllerStorage | owned by exactly one NodeController (a private nonisolated let) and never handed out; strongNode, weakNode and shouldInvertStrongReference are read and written only while holding its lock (RecursiveUnfairLock)

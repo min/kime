@@ -1,0 +1,33 @@
+Kime
+Copyright (c) the Kime authors.
+
+Kime is a Swift port and redesign of Texture (https://github.com/TextureGroup/Texture),
+ported from commit d8aa8c796dd7770ea177989253ef1cf8878cd50a.
+
+Texture
+Copyright (c) Facebook, Inc. and its affiliates. All rights reserved.
+Changes after 4/13/2017 are: Copyright (c) Pinterest, Inc. All rights reserved.
+Licensed under the Apache License, Version 2.0.
+
+Texture is a continuation, under a different name and license, of the
+AsyncDisplayKit codebase originally developed by Facebook, Inc.
+
+Tests/KimeTestSupport/Fixtures contains reference images, test resources and the
+light-dark test image set, copied unmodified from the Texture repository's Tests directory.
+
+The layout builder (Sources/KimeLayout/LayoutBuilder*.swift, GridLayoutBuilder.swift,
+LayoutModifiers.swift) and the @NodeLayout macro (Integrations/KimeMacros) follow the API design
+of QuickLayout (https://github.com/meta/QuickLayout): a result builder of containers and
+chained modifiers, the modifier names and signatures, a `body` property on the view or node, and
+setting up the node right after super.init in the macro. The container names are Kime's own
+(Row, Column, Layers, Space, FlowRow, FlowColumn, GridLayout) rather than QuickLayout's. No
+QuickLayout code is included.
+QuickLayout
+Copyright (c) Meta Platforms, Inc. and affiliates.
+Licensed under the MIT License.
+
+Tests/KimeMarkdownTests/Fixtures contains the CommonMark specification's examples
+(commonmark-0.31.2-spec.json, from https://spec.commonmark.org/0.31.2/spec.json, by John MacFarlane)
+and the GitHub Flavored Markdown specification and extension tests (gfm-spec.txt, gfm-extensions.txt,
+from https://github.com/github/cmark-gfm, test/), copied unmodified. Both specifications are licensed
+under Creative Commons BY-SA 4.0. They are used as test input only; no parser code is included.

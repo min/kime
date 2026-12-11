@@ -1,0 +1,9 @@
+# KimeLists group D (Sources/KimeLists/Data/) unsafe concurrency escapes (proposed).
+# Format: path | symbol on the line | invariant.
+# None. The impl pass adds no `nonisolated(unsafe)`, `@unchecked Sendable` or `@preconcurrency`.
+# Off-main state stays in Mutex/Atomic `let`s (CellNode.cellState, CellElementPayload state, the data
+# controller's maps, editing-transaction count and node reference, the async waiter's continuation).
+# Main-queue callbacks re-enter the main actor with `MainActor.assumeIsolated` (dispatch to
+# DispatchQueue.main / NotificationCenter queue .main), and the forwarders' `responds(to:)` override
+# is `nonisolated`, entering the main actor with `MainActor.assumeIsolated` only on the main thread
+(off main it answers as `NSObject` does).

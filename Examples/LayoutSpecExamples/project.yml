@@ -1,0 +1,82 @@
+# XcodeGen spec for the LayoutSpecExamples app. Regenerate the project with:
+#   cd Examples/LayoutSpecExamples && xcodegen generate
+# The generated LayoutSpecExamples.xcodeproj is committed so that building needs only Xcode.
+name: LayoutSpecExamples
+options:
+  bundleIdPrefix: org.kime.examples
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+packages:
+  Kime:
+    path: ../..
+  KimeMacros:
+    path: ../../Integrations/KimeMacros
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  LayoutSpecExamples:
+    type: application
+    platform: iOS
+    sources:
+      - path: LayoutSpecExamples
+    dependencies:
+      - package: Kime
+        product: Kime
+      - package: KimeMacros
+        product: KimeMacros
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.kime.examples.LayoutSpecExamples
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: LayoutSpecExamples/Info.plist
+    info:
+      path: LayoutSpecExamples/Info.plist
+      properties:
+        CFBundleDisplayName: Layout Examples
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        # Lets the Markdown chat screen's display link run at the panel's full rate (120 Hz on ProMotion).
+        CADisableMinimumFrameDurationOnPhone: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # The upstream image URLs are plain http (they redirect to https).
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            texturegroup.org:
+              NSExceptionAllowsInsecureHTTPLoads: true
+              NSIncludesSubdomains: true
+schemes:
+  LayoutSpecExamples:
+    build:
+      targets:
+        LayoutSpecExamples: all
+    run:
+      # Release until MarkdownUI stops reading a bridged property off the main thread when an inline
+      # image or formula arrives: in Debug that trips Kime's thread-affinity assertion on the Markdown
+      # screens (Tests/KimeMarkdownUITests/MarkdownLoadedResourceTests.swift). Switch back to Debug then.
+      config: Release

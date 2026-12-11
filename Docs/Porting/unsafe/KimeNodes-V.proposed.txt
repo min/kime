@@ -1,0 +1,5 @@
+# KimeNodes group V (video and map) unsafe concurrency escapes (proposed). Format: path | symbol on the line | invariant.
+# None. AVFoundation and MapKit objects that are not Sendable (AVPlayer, AVPlayerItem, AVPlayerLayer,
+# AVAsset, MKMapView, MKMapSnapshotter) live in main-actor stored properties. AVFoundation is imported
+# with `@preconcurrency`. Off-main state is in leaf `Mutex`es. Tasks reach the node through
+# `WeakReference` and run their AVFoundation and MapKit work on the main actor.

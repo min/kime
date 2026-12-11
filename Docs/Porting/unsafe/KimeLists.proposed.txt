@@ -1,0 +1,4 @@
+# KimeLists unsafe concurrency escapes (proposed). Format: path | symbol on the line | invariant.
+# None. Cell nodes keep off-main state in a Mutex (CellNode.cellState); element payloads, the data
+# controller's maps and the gallery delegate's provider reference are Mutex/Atomic-guarded `let`s;
+# everything else is main actor. Isolated conformances adapt UIKit to KimeData's provider protocols.

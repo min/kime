@@ -1,0 +1,4 @@
+# KimeControllers unsafe concurrency escapes (proposed). Format: path | symbol on the line | invariant.
+# None. Controllers, the range overlay and the tips machinery are main actor; the node view
+# controller's `node` is a `nonisolated let` of a main-actor (hence Sendable) node type; debug nodes
+# keep their state in main-actor stored properties.

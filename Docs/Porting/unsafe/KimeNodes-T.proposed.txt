@@ -1,0 +1,4 @@
+# KimeNodes group T (text) unsafe concurrency escapes (proposed). Format: path | symbol on the line | invariant.
+# None. The text nodes keep their state in leaf `Mutex`es, highlight and gesture state in main-actor
+# stored properties, and reach main-actor API from nonisolated members through `MainThread.perform`
+# or `MainActor.assumeIsolated` after checking `MainThread.isCurrent`.

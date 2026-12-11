@@ -1,0 +1,2 @@
+# KimeData proposes no unsafe concurrency escapes.
+# <path relative to repo root> | <symbol on the offending line> | <locking invariant>

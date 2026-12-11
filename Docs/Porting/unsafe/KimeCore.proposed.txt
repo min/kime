@@ -1,0 +1,2 @@
+# KimeCore unsafe concurrency escapes (proposed). None: every type is checked Sendable.
+# <path relative to repo root> | <symbol on the offending line> | <locking invariant>

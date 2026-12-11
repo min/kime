@@ -1,0 +1,47 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+    tags: ['[0-9]*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install missing lint tools
+        run: |
+          command -v swiftformat || brew install swiftformat
+          command -v swiftlint || brew install swiftlint
+          swiftformat --version
+          swiftlint version
+      - run: make lint
+      - run: make verify-pure
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build iOS and tvOS and run iOS tests with and without Thread Sanitizer
+        run: |
+          name="ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          KIME_SIM=$(scripts/sim.sh create "$name")
+          export KIME_SIM
+          trap 'scripts/sim.sh delete "$name"' EXIT
+          make verify
