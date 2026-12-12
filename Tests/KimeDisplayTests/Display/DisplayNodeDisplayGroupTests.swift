@@ -103,7 +103,8 @@ private final class DisplayGroupImageNode: Node {
         // When size changes again, we do not get new contents
         node.bounds = CGRect(x: 0, y: 0, width: 1000, height: 1000)
         node.ensureDisplay(synchronously: true)
-        #expect((contentsAfterRedisplay as AnyObject) === (node.contents as AnyObject))
+        let keptContents = (contentsAfterRedisplay as AnyObject) === (node.contents as AnyObject)
+        #expect(keptContents)
     }
 
     // upstream: ASDisplayNodeTests.testThatRasterizedNodesGetInterfaceStateUpdatesWhenContainerEntersHierarchy

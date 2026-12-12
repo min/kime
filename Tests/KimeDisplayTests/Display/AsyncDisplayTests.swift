@@ -168,7 +168,8 @@ private func contentsImage(_ contents: Any?) -> CGImage? {
         node.ensureDisplay(synchronously: true)
         node.layer.displayIfNeeded()
         #expect(node.probe.drawCount.count == 1)
-        #expect((node.contents as AnyObject) === (contents as AnyObject))
+        let keptContents = (node.contents as AnyObject) === (contents as AnyObject)
+        #expect(keptContents)
 
         node.isDisplaySuspended = false
         node.ensureDisplay(synchronously: true)
