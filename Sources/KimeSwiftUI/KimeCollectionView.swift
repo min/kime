@@ -26,7 +26,7 @@ public struct KimeCollectionView<
 
     private let source: KimeCollectionSource<SectionID, ItemID, Element>
     private let collectionLayout: KimeCollectionLayout
-    private let selectionBinding: KimeCollectionSelection<ItemID>
+    private var selectionBinding: KimeCollectionSelection<ItemID>
     private let scrollProxy: KimeScrollProxy<ItemID>?
     private let animatingDifferences: Bool
     private let cellProvider: CellProvider
@@ -112,14 +112,11 @@ public struct KimeCollectionView<
         animatingDifferences: Bool = true,
         cell: @escaping @Sendable (ItemID) -> CellNode
     ) where Element == ItemID {
-        source = .snapshot(snapshot)
-        collectionLayout = layout
+        self.init(
+            snapshot: snapshot, layout: layout, scrollProxy: scrollProxy,
+            animatingDifferences: animatingDifferences, cell: cell
+        )
         selectionBinding = .multiple(selection)
-        self.scrollProxy = scrollProxy
-        self.animatingDifferences = animatingDifferences
-        cellProvider = { _, _, itemID in
-            { cell(itemID) }
-        }
     }
 
     /// Creates a multi-section collection driven by a `ListSnapshot` with a `@MainActor` cell factory provider.
@@ -190,14 +187,11 @@ public struct KimeCollectionView<
         animatingDifferences: Bool = true,
         content: @escaping @Sendable (Element) -> CellNode
     ) where Element: Identifiable, Element.ID == ItemID {
-        let input = KimeTypedSectionsInput(sections: sections, buildCell: content)
         self.init(
-            source: .sections(input),
-            layout: layout,
-            selection: .multiple(selection),
-            scrollProxy: scrollProxy,
-            animatingDifferences: animatingDifferences
+            sections: sections, layout: layout, scrollProxy: scrollProxy,
+            animatingDifferences: animatingDifferences, content: content
         )
+        selectionBinding = .multiple(selection)
     }
 
     /// Creates a multi-section collection with multi-selection binding and inline `@LayoutBuilder` cells.
@@ -210,15 +204,10 @@ public struct KimeCollectionView<
         @LayoutBuilder content: @escaping @Sendable (Element) -> any LayoutContainer
     ) where Element: Identifiable, Element.ID == ItemID {
         self.init(
-            sections: sections,
-            layout: layout,
-            selection: selection,
-            scrollProxy: scrollProxy,
-            animatingDifferences: animatingDifferences,
-            content: { item in
-                InlineLayoutCellNode { _, _ in content(item) }
-            }
+            sections: sections, layout: layout, scrollProxy: scrollProxy,
+            animatingDifferences: animatingDifferences, content: content
         )
+        selectionBinding = .multiple(selection)
     }
 
     private init(
@@ -282,6 +271,20 @@ public struct KimeCollectionView<
     }
 
     // MARK: - SwiftUI modifiers
+
+    /// Bind one selected identifier independently of how the cells were constructed.
+    public func selection(_ selection: Binding<ItemID?>) -> Self {
+        var copy = self
+        copy.selectionBinding = .single(selection)
+        return copy
+    }
+
+    /// Bind a set of selected identifiers, including for inline snapshot cells.
+    public func selection(_ selection: Binding<Set<ItemID>>) -> Self {
+        var copy = self
+        copy.selectionBinding = .multiple(selection)
+        return copy
+    }
 
     /// Sets how SwiftUI proposals map to `SizeRange` constraints. Defaults to `.fill`.
     public func kimeSizing(_ sizing: KimeSizing) -> Self {
@@ -563,14 +566,11 @@ public extension KimeCollectionView where SectionID == Int, Element: Identifiabl
         animatingDifferences: Bool = true,
         content: @escaping @Sendable (Element) -> CellNode
     ) {
-        let input = KimeTypedItemsInput(items: items, buildCell: content)
         self.init(
-            source: .singleSection(input),
-            layout: layout,
-            selection: .multiple(selection),
-            scrollProxy: scrollProxy,
-            animatingDifferences: animatingDifferences
+            items, layout: layout, scrollProxy: scrollProxy,
+            animatingDifferences: animatingDifferences, content: content
         )
+        selectionBinding = .multiple(selection)
     }
 
     /// Creates a single-section collection with a multi-selection binding and inline `@LayoutBuilder` cells.
@@ -583,15 +583,10 @@ public extension KimeCollectionView where SectionID == Int, Element: Identifiabl
         @LayoutBuilder content: @escaping @Sendable (Element) -> any LayoutContainer
     ) {
         self.init(
-            items,
-            layout: layout,
-            selection: selection,
-            scrollProxy: scrollProxy,
-            animatingDifferences: animatingDifferences,
-            content: { item in
-                InlineLayoutCellNode { _, _ in content(item) }
-            }
+            items, layout: layout, scrollProxy: scrollProxy,
+            animatingDifferences: animatingDifferences, content: content
         )
+        selectionBinding = .multiple(selection)
     }
 }
 

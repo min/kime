@@ -8,6 +8,28 @@ import UIKit
 
 @Suite("KimeMarkdownViewTests")
 @MainActor struct KimeMarkdownViewTests {
+    @Test func streamSurvivesUpdatesAndStopsOnReplacement() async throws {
+        let (stream, continuation) = AsyncStream<String>.makeStream()
+        let controller = UIHostingController(rootView: KimeMarkdownView(stream: stream))
+        let window = host(controller)
+        defer { tearDown(window) }
+        window.layoutIfNeeded()
+        let node = try #require(findMarkdownHostView(in: controller.view)?.hostedNode)
+        continuation.yield("First")
+        let first = await waitUntil { node.document == MarkdownParser().parse("First") }
+        #expect(first)
+        controller.rootView = KimeMarkdownView(stream: stream)
+        window.layoutIfNeeded()
+        continuation.yield(" second")
+        let appended = await waitUntil { node.document == MarkdownParser().parse("First second") }
+        #expect(appended)
+        controller.rootView = KimeMarkdownView("New")
+        let replaced = await waitUntil { node.document == MarkdownParser().parse("New") }
+        #expect(replaced)
+        if case .terminated = continuation.yield("Old") {} else { Issue.record("Stream still active") }
+        #expect(node.document == MarkdownParser().parse("New"))
+    }
+
     @Test func rendersStaticMarkdownAndSelfSizes() {
         let hostingController = UIHostingController(
             rootView: VStack(alignment: .leading, spacing: 0) {

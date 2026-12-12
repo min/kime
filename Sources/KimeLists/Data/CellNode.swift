@@ -130,6 +130,8 @@ open class CellNode: Node {
         set { cellState.withLock { $0.nodeModel = newValue } }
     }
 
+    nonisolated func applyReconfiguration(_ value: any Sendable) {}
+
     nonisolated open func canUpdate(nodeModel: any Sendable) -> Bool {
         guard let current = self.nodeModel else { return false }
         return ObjectIdentifier(type(of: current)) == ObjectIdentifier(type(of: nodeModel))

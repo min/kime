@@ -54,7 +54,7 @@ open class MarkdownDocumentNode: Node, MarkdownRendering, MarkdownRenderingHost 
     nonisolated let updatePassCount = Atomic<Int>(0)
     nonisolated private let source = Mutex(Source())
     nonisolated private let applied = Mutex(Applied())
-    nonisolated private let streamLock = Mutex(MarkdownStream(options: .default))
+    nonisolated private let streamLock = Mutex((generation: 0, stream: MarkdownStream(options: .default)))
 
     private var dataSource: CollectionDiffableDataSource<Section, MarkdownBlockID>?
     private var scheduler: MarkdownFrameScheduler?
@@ -118,21 +118,56 @@ open class MarkdownDocumentNode: Node, MarkdownRendering, MarkdownRenderingHost 
     }
 
     public nonisolated func set(markdown: String) {
-        let parsed = Self.parseStream(markdown, options: options)
-        install(stream: parsed)
+        _ = replaceInput(markdown)
     }
 
+    nonisolated func replaceInput(_ markdown: String) -> Int {
+        let generation = beginInput()
+        _ = install(stream: Self.parseStream(markdown, options: options), generation: generation)
+        return generation
+    }
+
+    private nonisolated func beginInput() -> Int {
+        streamLock.withLock { input in
+            input.generation += 1
+            return input.generation
+        }
+    }
+
+    /// Compatibility overload. Use `load(_:)` to observe cancellation or supersession.
     public nonisolated func load(markdown: String) async {
-        let options = options
-        let parsed = await Task.detached(priority: .userInitiated) { Self.parseStream(markdown, options: options) }
-            .value
-        install(stream: parsed)
+        try? await load(markdown)
+    }
+
+    /// Parse off the main actor. A newer document, edit or load wins over an earlier parse.
+    public nonisolated func load(_ markdown: String) async throws {
+        try Task.checkCancellation()
+        let generation = beginInput()
+        let parsed = await Self.parseConcurrently(markdown, options: options)
+        try Task.checkCancellation()
+        guard install(stream: parsed, generation: generation) else { throw CancellationError() }
         await waitForUpdates()
+        try Task.checkCancellation()
+        guard streamLock.withLock({ $0.generation == generation }) else { throw CancellationError() }
+    }
+
+    @concurrent private static func parseConcurrently(
+        _ markdown: String,
+        options: MarkdownOptions
+    ) async -> MarkdownStream {
+        parseStream(markdown, options: options)
     }
 
     public nonisolated func append(markdown: String) {
-        streamLock.withLock { stream in
-            stream.append(markdown)
+        _ = appendInput(markdown, generation: nil)
+    }
+
+    nonisolated func appendInput(_ markdown: String, generation: Int?) -> Bool {
+        let accepted = streamLock.withLock { input -> Bool in
+            guard generation == nil || input.generation == generation else { return false }
+            if generation == nil { input.generation += 1 }
+            input.stream.append(markdown)
+            let stream = input.stream
             let document = stream.document
             let blocks = document.blocks
             let changedIndexes = stream.changedBlockIndexes
@@ -152,17 +187,29 @@ open class MarkdownDocumentNode: Node, MarkdownRendering, MarkdownRenderingHost 
                 }
                 source.generation += 1
             }
+            return true
         }
-        requestUpdate()
+        if accepted { requestUpdate() }
+        return accepted
     }
 
     public nonisolated func finishStreaming() {
-        mutateSource(locked: true) { source in
-            guard source.isStreaming else { return false }
-            source.isStreaming = false
-            source.comparesAllBlocks = true
-            return true
+        finishInput(generation: nil)
+    }
+
+    nonisolated func finishInput(generation: Int?) {
+        let changed = streamLock.withLock { input -> Bool in
+            guard generation == nil || input.generation == generation else { return false }
+            input.generation += 1
+            return source.withLock { source in
+                guard source.isStreaming else { return false }
+                source.isStreaming = false
+                source.comparesAllBlocks = true
+                source.generation += 1
+                return true
+            }
         }
+        if changed { requestUpdate() }
     }
 
     private nonisolated static func parseStream(_ markdown: String, options: MarkdownOptions) -> MarkdownStream {
@@ -171,22 +218,31 @@ open class MarkdownDocumentNode: Node, MarkdownRendering, MarkdownRenderingHost 
         return stream
     }
 
-    private nonisolated func install(stream: MarkdownStream) {
-        streamLock.withLock { $0 = stream }
-        mutateSource {
-            $0.isStreaming = false
-            $0.document = stream.document
-            $0.comparesAllBlocks = true
+    private nonisolated func install(stream: MarkdownStream, generation: Int) -> Bool {
+        let installed = streamLock.withLock { input -> Bool in
+            guard input.generation == generation else { return false }
+            input.stream = stream
+            source.withLock { source in
+                source.isStreaming = false
+                source.document = stream.document
+                source.comparesAllBlocks = true
+                source.generation += 1
+            }
             return true
         }
+        if installed { requestUpdate() }
+        return installed
     }
 
     private nonisolated func mutateSource(locked: Bool = false, _ body: (inout Source) -> Bool) {
         let changed = locked
             ? streamLock
-            .withLock { _ in source.withLock { s -> Bool in
-                guard body(&s) else { return false }; s.generation += 1; return true
-            } }
+            .withLock { input in
+                input.generation += 1
+                return source.withLock { s -> Bool in
+                    guard body(&s) else { return false }; s.generation += 1; return true
+                }
+            }
             : source.withLock { s -> Bool in guard body(&s) else { return false }; s.generation += 1; return true }
         if changed {
             requestUpdate()

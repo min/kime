@@ -1,3 +1,4 @@
+import Darwin
 @testable import KimeMarkdown
 import Testing
 
@@ -128,8 +129,11 @@ import Testing
     @Test(.timeLimit(.minutes(1))) func manyOpeners() {
         let source = String(repeating: "$a ", count: 50000) + String(repeating: "$$b ", count: 50000)
             + String(repeating: "\\(c ", count: 50000)
-        let clock = ContinuousClock()
-        let elapsed = clock.measure { _ = MarkdownParser(options: Self.options).parse(source) }
-        #expect(elapsed < .seconds(2))
+        // The parser is synchronous. Exclude time preempted by concurrent suites while
+        // retaining the test's wall-clock timeout for stalls.
+        let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        _ = MarkdownParser(options: Self.options).parse(source)
+        let elapsed = Duration.nanoseconds(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start)
+        #expect(elapsed < .seconds(2), "Parsing used \(elapsed) of CPU time")
     }
 }

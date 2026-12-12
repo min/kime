@@ -115,7 +115,8 @@ public extension Node {
             }
             layout = layout.filteredNodeLayoutTree()
 
-            if Self.isRightToLeft(storage._semanticContentAttribute) {
+            // Mirror the final node positions once, including leading and trailing padding.
+            if Self.isRightToLeft(storage._semanticContentAttribute, traits: storage._traitCollection) {
                 let flipped = layout.sublayouts.map { sublayout -> ComputedLayout in
                     var sublayout = sublayout
                     if let position = sublayout.position {
@@ -137,10 +138,14 @@ public extension Node {
         }
     }
 
-    nonisolated private static func isRightToLeft(_ attribute: UISemanticContentAttribute) -> Bool {
+    nonisolated internal static func isRightToLeft(
+        _ attribute: UISemanticContentAttribute,
+        traits: TraitCollection
+    ) -> Bool {
         switch attribute {
         case .forceRightToLeft: true
-        case .unspecified: applicationIsRightToLeft
+        case .unspecified: traits.layoutDirection == .unspecified ? applicationIsRightToLeft : traits
+            .layoutDirection == .rightToLeft
         default: false
         }
     }
@@ -506,7 +511,15 @@ public extension Node {
     // MARK: Trait collection
 
     internal nonisolated func baseAsyncTraitCollectionDidChange(previous previousTraitCollection: TraitCollection) {
-        let (loaded, traitCollection) = withLock { (storage._layer != nil, storage._traitCollection) }
+        let (loaded, traitCollection, semantic) = withLock {
+            (storage._layer != nil, storage._traitCollection, storage._semanticContentAttribute)
+        }
+        if Self.isRightToLeft(semantic, traits: traitCollection) != Self.isRightToLeft(
+            semantic,
+            traits: previousTraitCollection
+        ) {
+            invalidateLayout()
+        }
         guard traitCollection.userInterfaceStyle != previousTraitCollection.userInterfaceStyle, loaded else { return }
         MainThread.perform {
             let (layer, backgroundColor, traits) = self.withLock {

@@ -36,6 +36,30 @@ open class TableDiffableDataSource<SectionID: Hashable & Sendable, ItemID: Hasha
 
     // MARK: Snapshots & identifiers
 
+    /// Submit without suspending. The completion runs after this generation or a newer one is displayed.
+    public func apply(
+        _ snapshot: ListSnapshot<SectionID, ItemID>,
+        animatingDifferences: Bool = true,
+        completion: (@MainActor () -> Void)? = nil
+    ) {
+        queue.apply(snapshot, animatingDifferences: animatingDifferences, completion: completion)
+    }
+
+    /// Cancellation stops waiting. A snapshot already submitted to UIKit remains queued.
+    public func apply(_ snapshot: ListSnapshot<SectionID, ItemID>, animatingDifferences: Bool = true) async throws {
+        try Task.checkCancellation()
+        await queue.apply(snapshot, animatingDifferences: animatingDifferences)
+        try Task.checkCancellation()
+    }
+
+    public func itemIdentifier(at indexPath: IndexPath) -> ItemID? {
+        itemIdentifier(indexPath: indexPath)
+    }
+
+    public func indexPath(for item: ItemID) -> IndexPath? {
+        indexPath(item: item)
+    }
+
     public func snapshot() -> ListSnapshot<SectionID, ItemID> {
         queue.latest
     }

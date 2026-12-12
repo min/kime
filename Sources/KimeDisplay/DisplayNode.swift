@@ -4,20 +4,25 @@ import Synchronization
 import UIKit
 
 /// Creates a node's backing view on the main thread.
-public typealias ViewProvider = @MainActor @Sendable () -> UIView
+public typealias ViewProvider = Node.ViewProvider
 
 /// Creates a node's backing layer on the main thread.
-public typealias LayerProvider = @MainActor @Sendable () -> CALayer
+public typealias LayerProvider = Node.LayerProvider
 
 /// Called on the main thread when a node has loaded, before `didLoad()`.
-public typealias LoadHandler = @MainActor @Sendable (Node) -> Void
+public typealias LoadHandler = Node.LoadHandler
 
 /// Provides a node's layout container instead of overriding `layoutSpecThatFits(_:)`. Called off the main thread.
-public typealias LayoutProvider = @Sendable (Node, SizeRange) -> any LayoutContainer
+public typealias LayoutProvider = Node.LayoutProvider
 
 /// An abstraction over `UIView` and `CALayer` that can be created, configured, composed and measured on any
 /// task, and that renders its contents asynchronously.
 @MainActor open class Node: Locking, LayoutElement {
+    public typealias LayoutProvider = @Sendable (Node, SizeRange) -> any LayoutContainer
+    public typealias LoadHandler = @MainActor @Sendable (Node) -> Void
+    public typealias LayerProvider = @MainActor @Sendable () -> CALayer
+    public typealias ViewProvider = @MainActor @Sendable () -> UIView
+
     // MARK: - Synchronisation
 
     /// The inline lock for mutable instance state.

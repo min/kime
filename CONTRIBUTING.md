@@ -28,6 +28,7 @@ For UI work, create a dedicated simulator in a subshell so cleanup runs even if 
 - Describe the behavior change and add a regression test. Include a small example for changes to a public API.
 - Follow the [Swift and concurrency conventions](Docs/Porting/CONVENTIONS.md). Update the relevant module ledger when changing Texture compatibility.
 - Run `make format` if needed. Run the full checks below before committing. The simulator and host checks include Thread Sanitizer.
+- After building the iOS simulator targets, run `make api-check` against the built modules. For intentional public API changes, run `make api-update`, review `Docs/API/iOS.txt` for unrelated SDK differences, and update the [migration guide](Docs/Migration.md).
 - For changes to optional adapters or macros, run `scripts/verify-integrations.sh`. For performance changes, follow the [device benchmark guide](Benchmarks/README.md) and check that layout checksums match Texture.
 - Include test results and any limitations in the pull request. Report security issues [privately](SECURITY.md).
 

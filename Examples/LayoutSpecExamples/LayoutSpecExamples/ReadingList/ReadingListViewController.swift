@@ -34,17 +34,17 @@ final class ReadingListViewController: NodeViewController<TableNode> {
     override func viewDidLoad() {
         super.viewDidLoad()
         var snapshot = ListSnapshot<Section, Article.ID>()
-        snapshot.append(sections: [.saved])
-        snapshot.append(items: Article.readingList.map(\.id), section: .saved)
-        dataSource.apply(snapshot: snapshot, animatingDifferences: false, completion: nil)
+        snapshot.appendSections([.saved])
+        snapshot.appendItems(Article.readingList.map(\.id), to: .saved)
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
     private func selectRow(at indexPath: IndexPath) {
         node.deselect(row: indexPath, animated: true)
         var snapshot = dataSource.snapshot()
-        guard let selected = dataSource.itemIdentifier(indexPath: indexPath),
+        guard let selected = dataSource.itemIdentifier(at: indexPath),
               let first = snapshot.itemIdentifiers.first, selected != first else { return }
-        snapshot.move(item: selected, before: first)
-        dataSource.apply(snapshot: snapshot, completion: nil)
+        snapshot.moveItem(selected, before: first)
+        dataSource.apply(snapshot)
     }
 }

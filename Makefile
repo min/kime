@@ -22,3 +22,10 @@ verify-pure:
 
 bench:
 	./scripts/bench.sh
+
+.PHONY: api-check api-update
+api-check:
+	python3 scripts/api-baseline.py
+
+api-update:
+	python3 scripts/api-baseline.py --update

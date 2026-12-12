@@ -58,6 +58,8 @@ Measured in Release builds on an **iPhone Air** against **Texture 3.2.0** (`d8aa
 
 ## Installation
 
+The examples use the development API. See the [migration guide](Docs/Migration.md) for changes since 0.1.0.
+
 Kime requires **Swift 6.2 or later** and has **no third-party dependencies**.
 
 | Platform | Package products |
@@ -71,13 +73,13 @@ Add Kime to your `Package.swift` dependencies, then add `.product(name: "Kime", 
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/minimal-labs/kime.git", from: "0.1.0"),
+    .package(url: "https://github.com/min/kime.git", branch: "main"),
 ]
 ```
 
 ### Xcode
 
-Choose **File → Add Package Dependencies…**, enter `https://github.com/minimal-labs/kime.git`, choose version `0.1.0` or the `main` branch for development, and add the product for your target.
+Choose **File → Add Package Dependencies…**, enter `https://github.com/min/kime.git`, choose the `main` branch for the APIs demonstrated here, and add the product for your target.
 
 ## Quick start: build a reading list
 
@@ -108,16 +110,16 @@ struct Article: Identifiable, Equatable, Sendable {
 }
 
 struct ArticleContent: Sendable {
-    let thumbnail = AsyncImageNode()
+    let thumbnail: AsyncImageNode
     let headline: TextNode
     let byline: TextNode
 
     init(article: Article) {
-        headline = TextNode(text: article.headline, font: .preferredFont(forTextStyle: .headline), color: .label)
-        byline = TextNode(text: article.byline, font: .preferredFont(forTextStyle: .subheadline), color: .secondaryLabel)
-        thumbnail.style.preferredSize = CGSize(width: 64, height: 64)
-        thumbnail.contentMode = .scaleAspectFill
-        thumbnail.url = article.thumbnailURL
+        headline = TextNode(article.headline, font: .headline, color: .label)
+        byline = TextNode(article.byline, font: .subheadline, color: .secondaryLabel)
+        thumbnail = AsyncImageNode(url: article.thumbnailURL)
+            .contentMode(.scaleAspectFill)
+            .frame(width: 64, height: 64)
     }
 }
 ```
@@ -135,18 +137,18 @@ extension ArticleContent {
             }
             .flex(shrink: 1)
         }
-        .padding(length: 12)
+        .padding(12)
     }
 }
 ```
 
 ### 2. Connect the layout to a cell
 
-Choose whichever style fits your codebase—zero-macro conformance from the core package, or `@NodeLayout` from the optional `KimeMacros` package. *(The sample app uses `Manual` / `Macro` prefixes so both compile side by side.)*
+Choose whichever style fits your codebase—the built-in `LayoutCellNode` base class, or `@NodeLayout` from the optional `KimeMacros` package. *(The sample app uses `Manual` / `Macro` prefixes so both compile side by side.)*
 
 <table>
 <tr>
-<th>Core package (<code>HasLayoutBody</code>)</th>
+<th>Core package (<code>LayoutCellNode</code>)</th>
 <th>With optional <code>@NodeLayout</code> macro</th>
 </tr>
 <tr>
@@ -155,23 +157,16 @@ Choose whichever style fits your codebase—zero-macro conformance from the core
 ```swift
 import Kime
 
-final class ManualArticleCellNode: CellNode, HasLayoutBody {
+final class ManualArticleCellNode: LayoutCellNode {
     private let content: ArticleContent
 
     nonisolated init(article: Article) {
         content = ArticleContent(article: article)
         super.init()
-        managesSubnodes = true
     }
 
-    nonisolated var body: LayoutBody {
+    nonisolated override var body: LayoutBody {
         content.body
-    }
-
-    nonisolated override func layout(
-        sizeRange: SizeRange
-    ) -> (any LayoutContainer)? {
-        bodyContainer
     }
 }
 ```
@@ -215,12 +210,14 @@ tableNode.onSelectRow = { [weak self] indexPath in
     guard let self else { return }
     tableNode.deselect(row: indexPath, animated: true)
     var snapshot = dataSource.snapshot()
-    guard let selected = dataSource.itemIdentifier(indexPath: indexPath),
+    guard let selected = dataSource.itemIdentifier(at: indexPath),
           let first = snapshot.itemIdentifiers.first, selected != first else { return }
-    snapshot.move(item: selected, before: first)
-    dataSource.apply(snapshot: snapshot, completion: nil)
+    snapshot.moveItem(selected, before: first)
+    dataSource.apply(snapshot)
 }
 ```
+
+For single-section lists of identifiable values, [ListDataSource](Docs/Migration.md#single-section-lists) compares models and updates typed cells in place.
 
 ## SwiftUI interop
 
@@ -243,9 +240,10 @@ struct FeedScreen: View {
             KimeMarkdownView(reply, isStreaming: isStreaming)
                 .imagePolicy(.disabled)
 
-            KimeCollectionView(articles, layout: .list(spacing: 8), selection: $selectedID) { article in
+            KimeCollectionView(articles, layout: .list(spacing: 8)) { article in
                 ArticleContent(article: article).body
             }
+            .selection($selectedID)
             .onLoadMore { await loadNextPage() }
             .refreshable { await reload() }
         }
@@ -264,6 +262,17 @@ Return a `CellNode` subclass from `KimeCollectionView` when you want stateful ce
   <img src="Docs/Assets/Markdown/chat.png" width="240" alt="A chat reply streaming into a list cell">
   <img src="Docs/Assets/Markdown/highlighter.png" width="240" alt="Code blocks colored by a syntax highlighter">
 </p>
+
+For an async sequence of strings, pass the chunks directly to the node. In SwiftUI, use `KimeMarkdownView(stream: chunks, id: messageID)` and change the ID when starting another reply.
+
+```swift
+import Kime
+
+func renderReply(_ chunks: AsyncStream<String>, in node: MarkdownNode) async throws {
+    node.imagePolicy = .disabled
+    try await node.stream(chunks)
+}
+```
 
 For untrusted replies, set `imagePolicy` to `.disabled` before rendering. The default allows HTTPS images. See [Images and links](Docs/Markdown.md#images-and-links).
 

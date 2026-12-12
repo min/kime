@@ -114,7 +114,7 @@ struct ReusableNode {
     /// Fast-path flag to skip hashing into `reusableNodes` when empty.
     private var hasReusableNodes = false
     private var pending: Request?
-    private var latestGeneration = 0
+    private(set) var latestGeneration = 0
     private var displayedGeneration = 0
     private var waiters: [Waiter] = []
     private var completionWaiters: [CompletionWaiter] = []
@@ -267,6 +267,7 @@ struct ReusableNode {
         guard hasReusableNodes, let reusable = reusableNodes.removeValue(forKey: item) else { return nil }
         if reusable.reconfigured {
             guard let model = model(), reusable.node.canUpdate(nodeModel: model) else { return nil }
+            reusable.node.applyReconfiguration(model)
         }
         return reusable.node
     }

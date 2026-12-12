@@ -7,7 +7,7 @@
 Use Swift 6.2 or later and an iOS 26 or tvOS 26 deployment target. The macro package depends on the Kime checkout two directories above it. Add both packages **from the same local checkout**. Run this command from your app repository’s root to use the paths below.
 
 ```sh
-git clone https://github.com/minimal-labs/kime.git Vendor/kime
+git clone https://github.com/min/kime.git Vendor/kime
 ```
 
 In Xcode, use **File → Add Package Dependencies… → Add Local…** for `Vendor/kime` and `Vendor/kime/Integrations/KimeMacros`. Add the **Kime** and **KimeMacros** products to the target that declares the node. If the project already references Kime by URL, switch that reference to the local checkout so both products use the same copy.

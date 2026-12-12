@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use [GitHub private vulnerability reporting](https://github.com/minimal-labs/kime/security/advisories/new) when available. If the form is unavailable, open a public issue asking a maintainer to enable private reporting. Leave out all vulnerability details until a private channel is available.
+Use [GitHub private vulnerability reporting](https://github.com/min/kime/security/advisories/new) when available. If the form is unavailable, open a public issue asking a maintainer to enable private reporting. Leave out all vulnerability details until a private channel is available.
 
 Include the affected revision, OS and toolchain, a minimal reproduction using synthetic data, and the observed impact. Remove credentials, private documents, and identifying device information.
 

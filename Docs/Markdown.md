@@ -83,8 +83,11 @@ pass it back to the main actor:
 
 ### Streaming text
 
-Append each piece as it arrives. The node keeps a `MarkdownStream` that re-parses only the part of the
-source that can still change:
+For a sendable async sequence of strings, use `try await node.stream(pieces)`. The node starts a new reply and finalizes it when the sequence ends. Set `batchSize` to a positive number of chunks to reduce updates. Normal completion displays a partial final batch. Cancellation or failure finalizes only the batches already displayed and propagates the error. Replacing the input prevents an older stream from writing further batches. Cancel the producer too if it might remain suspended.
+
+In SwiftUI, use `KimeMarkdownView(stream: pieces, id: messageID).imagePolicy(.disabled)`. Keep the ID stable across updates and change it to start a different reply.
+
+For manual control, append each piece and finish the reply explicitly.
 
 ```swift
 /// Shows a reply while it is generated: every piece is appended to the node, which re-parses only the

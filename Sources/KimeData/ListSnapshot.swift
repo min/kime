@@ -359,3 +359,83 @@ public struct ListSnapshot<SectionID: Hashable & Sendable, ItemID: Hashable & Se
         rebuildSectionIndexes()
     }
 }
+
+public extension ListSnapshot {
+    mutating func appendSections(_ sections: [SectionID]) {
+        append(sections: sections)
+    }
+
+    mutating func appendItems(_ items: [ItemID], to section: SectionID? = nil) {
+        append(items: items, section: section)
+    }
+
+    mutating func deleteItems(_ items: [ItemID]) {
+        delete(items: items)
+    }
+
+    mutating func deleteSections(_ sections: [SectionID]) {
+        delete(sections: sections)
+    }
+
+    mutating func reloadItems(_ items: [ItemID]) {
+        reload(items: items)
+    }
+
+    mutating func reloadSections(_ sections: [SectionID]) {
+        reload(sections: sections)
+    }
+
+    mutating func reconfigureItems(_ items: [ItemID]) {
+        reconfigure(items: items)
+    }
+
+    mutating func moveItem(_ item: ItemID, before other: ItemID) {
+        move(item: item, before: other)
+    }
+
+    mutating func moveItem(_ item: ItemID, after other: ItemID) {
+        move(item: item, after: other)
+    }
+
+    mutating func moveSection(_ section: SectionID, before other: SectionID) {
+        move(section: section, before: other)
+    }
+
+    mutating func moveSection(_ section: SectionID, after other: SectionID) {
+        move(section: section, after: other)
+    }
+
+    mutating func insertItems(_ items: [ItemID], before item: ItemID) {
+        insert(items: items, before: item)
+    }
+
+    mutating func insertItems(_ items: [ItemID], after item: ItemID) {
+        insert(items: items, after: item)
+    }
+
+    mutating func insertSections(_ sections: [SectionID], before section: SectionID) {
+        insert(
+            sections: sections,
+            before: section
+        )
+    }
+
+    mutating func insertSections(_ sections: [SectionID], after section: SectionID) {
+        insert(
+            sections: sections,
+            after: section
+        )
+    }
+
+    func itemIdentifiers(in section: SectionID) -> [ItemID] {
+        itemIdentifiers(section: section)
+    }
+
+    func itemIdentifier(at indexPath: IndexPath) -> ItemID? {
+        itemIdentifier(indexPath: indexPath)
+    }
+
+    func indexPath(for item: ItemID) -> IndexPath? {
+        indexPath(item: item)
+    }
+}

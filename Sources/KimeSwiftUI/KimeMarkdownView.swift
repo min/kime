@@ -43,6 +43,28 @@ public struct KimeMarkdownView: View {
         self.style = style
     }
 
+    /// Consume one sequence per identity. Change `id` to replace the stream.
+    /// The previous task is cancelled on replacement or removal. Keep the producer stable across body updates.
+    public init<Chunks: AsyncSequence & Sendable>(
+        stream: Chunks,
+        id: AnyHashable = 0,
+        options: MarkdownOptions = .default,
+        style: MarkdownStyle = .default,
+        batchSize: Int = 1,
+        onFailure: (@MainActor @Sendable (any Error) -> Void)? = nil
+    ) where Chunks.Element == String {
+        content = .stream(id, options) { node, generation in
+            do {
+                try await node.consume(stream, batchSize: batchSize, generation: generation)
+            } catch is CancellationError {
+                return
+            } catch {
+                if !Task.isCancelled { onFailure?(error) }
+            }
+        }
+        self.style = style
+    }
+
     /// Creates a SwiftUI Markdown view from a pre-parsed `MarkdownDocument`.
     public init(
         _ document: MarkdownDocument,
@@ -182,6 +204,7 @@ public struct KimeMarkdownView: View {
 }
 
 private enum KimeMarkdownContent {
+    case stream(AnyHashable, MarkdownOptions, @MainActor (MarkdownNode, Int?) async -> Void)
     case text(markdown: String, options: MarkdownOptions, isStreaming: Bool)
     case document(MarkdownDocument)
 }
@@ -240,6 +263,8 @@ private struct KimeMarkdownRepresentable: UIViewRepresentable {
 
         var lastStyle: MarkdownStyle?
         var lastBaseURL: URL?
+        var streamTask: Task<Void, Never>?
+        var streamID: AnyHashable?
         var lastMarkdown: String?
         var lastOptions: MarkdownOptions?
         var lastDocument: MarkdownDocument?
@@ -374,7 +399,26 @@ private struct KimeMarkdownRepresentable: UIViewRepresentable {
         }
 
         func apply(content: KimeMarkdownContent, to node: MarkdownNode) {
+            if case .stream(let id, let options, let consume) = content {
+                guard streamID != id || options != lastOptions else { return }
+                streamTask?.cancel()
+                streamID = id
+                lastOptions = options
+                node.options = options
+                lastMarkdown = nil
+                lastDocument = nil
+                hasAppliedInitialContent = false
+                wasStreaming = false
+                let generation = node.beginStream()
+                streamTask = Task { await consume(node, generation) }
+                return
+            }
+            streamTask?.cancel()
+            streamTask = nil
+            streamID = nil
             switch content {
+            case .stream: return
+
             case .text(let markdown, let options, let isStreaming):
                 if lastOptions != options {
                     node.options = options
@@ -543,6 +587,7 @@ private struct KimeMarkdownRepresentable: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: KimeHostView<MarkdownNode>, coordinator: Coordinator) {
+        coordinator.streamTask?.cancel()
         uiView.detachNode()
     }
 }

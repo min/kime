@@ -607,6 +607,7 @@ package extension DataControllerSource {
                        let oldIndexPath = changeSet.oldIndexPath(forNewIndexPath: indexPath),
                        let oldNode = context.previousMap.element(indexPath: oldIndexPath)?.node,
                        oldNode.canUpdate(nodeModel: nodeModel) {
+                        oldNode.applyReconfiguration(nodeModel)
                         cellFactory = { oldNode }
                     }
                     if cellFactory == nil {

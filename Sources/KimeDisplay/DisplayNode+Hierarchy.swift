@@ -701,3 +701,41 @@ public extension CALayer {
         }
     }
 }
+
+public extension Node {
+    nonisolated func addSubnode(_ node: Node) {
+        add(subnode: node)
+    }
+
+    nonisolated func insertSubnode(_ node: Node, at index: Int) {
+        insert(subnode: node, index: index)
+    }
+
+    nonisolated func insertSubnode(_ node: Node, above sibling: Node) {
+        insert(subnode: node, above: sibling)
+    }
+
+    nonisolated func insertSubnode(_ node: Node, below sibling: Node) {
+        insert(subnode: node, below: sibling)
+    }
+
+    nonisolated func replaceSubnode(_ node: Node, with replacement: Node) {
+        replace(subnode: node, replacement: replacement)
+    }
+
+    nonisolated func convert(_ point: CGPoint, to node: Node?) -> CGPoint {
+        convert(point: point, target: node)
+    }
+
+    nonisolated func convert(_ point: CGPoint, from node: Node?) -> CGPoint {
+        convert(point: point, source: node)
+    }
+
+    nonisolated func convert(_ rect: CGRect, to node: Node?) -> CGRect {
+        convert(rect: rect, target: node)
+    }
+
+    nonisolated func convert(_ rect: CGRect, from node: Node?) -> CGRect {
+        convert(rect: rect, source: node)
+    }
+}

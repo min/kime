@@ -1,5 +1,7 @@
 # The modern API layer
 
+See the [migration guide](Migration.md) for the preferred spellings and changes since 0.1.0.
+
 A `LayoutContainer` describes how to measure and place its children. For example, `Row` and
 `Column` create a `StackLayout`. Measurement returns a `ComputedLayout` with sizes and positions. Diffable data
 sources apply snapshot edits through the batch updates used by tables and collections. For a

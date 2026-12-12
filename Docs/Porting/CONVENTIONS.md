@@ -45,9 +45,9 @@ pixel snapping pin the scale with `ScreenScale.withValue(3) { … }`.
 
 - Drop the `AS` / `_AS` prefix and use idiomatic Swift 6 naming: `ASDisplayNode` → `Node`, `ASDisplayView` → `NodeView`, `ASDisplayLayer` → `NodeLayer`, `ASNetworkImageNode` → `AsyncImageNode`, `ASSizeRange` → `SizeRange`, `ASStackLayoutSpec` → `StackLayout`, `_ASHierarchyChangeSet` → `HierarchyChangeSet`.
   Where a bare name collides with a Swift/Foundation/UIKit type, pick a clear alternative (`ComputedLayout`, `LayoutInsets`, `TraitCollection`, `Row`, `Column`, `Layers`, `Space`, `GridLayout`, `CellRow`).
-- **Verb-only base names**: do not repeat the parameter noun in the method name (`add(subnode:)`, `insert(subnode:index:)`, `set(image:state:)`, `insert(items:)`, `select(item:animated:position:)`).
-- **No parameter aliasing**: external argument labels match internal parameter names (`layout(sizeRange:)`, `measure(sizeRange:)`, `size(fitting:)`) rather than prepositional aliases (`in`, `for`, `with`, `at`, `to`).
-- **No unnamed (`_`) parameters** on Kime public functions, initializers, or enum associated values (exemptions: mandatory UIKit/ObjC overrides, standard-library conformances, operators, subscripts, and `@resultBuilder` `build*` methods).
+- Design the call site first. Use a descriptive base name when a trailing closure would hide the argument label. Prefer `addSubnode(avatar)`, `insertSubnode(avatar, at: 0)` and `convert(point, to: parent)`.
+- Leave an obvious first argument unlabeled. Use labels to distinguish roles or units, including `measure(in:)`, `frame(width:height:)` and `appendItems(_:to:)`. External labels and local parameter names may differ.
+- Preserve existing labeled entry points for source compatibility. Prefer forwarding overloads over duplicate implementations.
 - **Swift idioms over ObjC delegates**: use closure handlers, value-type configuration structs, and `ObservationToken` rather than ObjC-style delegate protocols; keep protocols only for data sources and service/strategy interfaces (`ImageLoader`, `ImageCache`, `AnimatedImage`, `MapSnapshotting`, `LayoutElement`, `LayoutContainer`, `CollectionDataSource`, `TableDataSource`, `PagerDataSource`, etc.).
 - Free C functions become initialisers, static members or methods (`ASSizeRangeMake` → `SizeRange.init`,
   `ASDimensionMakeWithPoints` → `Dimension.points(value:)`). `NS_ENUM`/`NS_OPTIONS` become `enum` / `OptionSet`.

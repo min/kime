@@ -12,7 +12,7 @@ Return to the gallery, choose **Builder**, and reopen **Reading list**. The gall
 
 An `Article` has an ID, headline, byline, and optional thumbnail URL. The table’s snapshot stores the IDs in display order. The controller keeps an immutable dictionary of articles for the cell provider to look up by ID. Using an ID from your data store allows a headline to change or a cell to move without changing the identity of the article. [Article and sample data](../Examples/LayoutSpecExamples/LayoutSpecExamples/ReadingList/Article.swift)
 
-A snapshot requires each item ID to occur only once across all sections. The sample owns its two unique IDs. For an external feed, validate incoming IDs before constructing a dictionary with `uniqueKeysWithValues:`. The throwing `ListSnapshot(validating:)` initializer accepts ordered section and item IDs and reports duplicates. [Snapshot API](../Sources/KimeData/ListSnapshot.swift)
+A snapshot requires each item ID to occur only once across all sections. The sample owns its two unique IDs. For an external feed, validate incoming IDs before constructing a dictionary with `uniqueKeysWithValues:`. The throwing `ListSnapshot(sections:)` initializer accepts ordered section and item IDs and reports duplicates. [Snapshot API](../Sources/KimeData/ListSnapshot.swift)
 
 ## Create the cell
 
@@ -35,7 +35,7 @@ Both cells expose `nonisolated init(article:)` and `nonisolated var body: Layout
 
 | Cell | How Kime receives the body |
 | --- | --- |
-| `ManualArticleCellNode` | Conforms to `HasLayoutBody`, enables `managesSubnodes` after `super.init()`, and returns `bodyContainer` from `layout(sizeRange:)`. [Manual source](../Examples/LayoutSpecExamples/LayoutSpecExamples/ReadingList/ManualArticleCellNode.swift) |
+| `ManualArticleCellNode` | Subclasses `LayoutCellNode` and overrides `body`. The base class manages child nodes automatically. [Manual source](../Examples/LayoutSpecExamples/LayoutSpecExamples/ReadingList/ManualArticleCellNode.swift) |
 | `MacroArticleCellNode` | Declares `@NodeLayout`. The compiler generates the layout override and enables automatic subnode management in the initializer. [Macro source](../Examples/LayoutSpecExamples/LayoutSpecExamples/ReadingList/MacroArticleCellNode.swift) |
 
 The layout vocabulary belongs to the core Kime package. For a cell whose arrangement depends on width, the hand-written override receives a `SizeRange`. The macro accepts `func body(_ size: SizeRange) -> LayoutBody`. [Builder entry points](ModernAPI.md#using-it-from-a-node) · [Adaptive layout example](../Integrations/KimeMacros/README.md#adapt-to-the-available-width)
@@ -54,11 +54,11 @@ The first snapshot creates one section and sets the initial row order.
 
 ```swift
 var snapshot = ListSnapshot<Section, Article.ID>()
-snapshot.append(sections: [.saved])
-snapshot.append(items: Article.readingList.map(\.id), section: .saved)
-dataSource.apply(snapshot: snapshot, animatingDifferences: false, completion: nil)
+snapshot.appendSections([.saved])
+snapshot.appendItems(Article.readingList.map(\.id), to: .saved)
+dataSource.apply(snapshot, animatingDifferences: false)
 ```
 
-On selection, the controller translates the index path to the displayed item ID with `itemIdentifier(indexPath:)`. It takes the data source’s latest snapshot, moves the selected ID before the first ID, and applies the result. The selected row keeps its node as it moves. Selecting the first row already satisfies the requested order.
+On selection, the controller translates the index path to the displayed item ID with `itemIdentifier(at:)`. It takes the data source’s latest snapshot, moves the selected ID before the first ID, and applies the result. The selected row keeps its node as it moves. Selecting the first row already satisfies the requested order.
 
-For a feed with editable article content, keep the model store up to date **before** applying the snapshot. To rebuild a row whose title changed, mark its ID with `reload(items:)`. For an in-place update, supply `nodeModelProvider` and implement `canUpdate(nodeModel:)` on the cell. Return `true` after updating the existing children. Returning `false` asks the provider to construct a replacement. When code needs to wait for display, use `await dataSource.apply(snapshot: snapshot)`. [Diffable data source semantics](ModernAPI.md#semantics)
+For editable articles, update the model store before applying the snapshot. Use `reloadItems(_:)` to rebuild rows or supply `nodeModelProvider` and use `reconfigureItems(_:)` with a `ModelCellNode` to update children in place. With a single section, [ListDataSource](Migration.md#single-section-lists) can detect these changes for you. To wait for the update, use `try await dataSource.apply(snapshot)`. See [diffable data source semantics](ModernAPI.md#semantics).

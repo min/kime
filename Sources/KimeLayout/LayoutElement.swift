@@ -110,3 +110,15 @@ public extension LayoutElement {
         }
     }
 }
+
+public extension LayoutElement {
+    /// Measure synchronously on the calling thread.
+    nonisolated func measure(in range: SizeRange, parentSize: CGSize? = nil) -> ComputedLayout {
+        measure(sizeRange: range, parentSize: parentSize ?? range.max)
+    }
+
+    /// Measure on the concurrent executor, including when called from the main actor.
+    @concurrent nonisolated func measure(in range: SizeRange, parentSize: CGSize? = nil) async -> ComputedLayout {
+        measure(sizeRange: range, parentSize: parentSize ?? range.max)
+    }
+}

@@ -21,7 +21,7 @@ open class MarkdownNode: Node, MarkdownBlockParent, MarkdownRendering, MarkdownR
 
     public nonisolated let environment: MarkdownEnvironment
     nonisolated let state: Mutex<State>
-    nonisolated let updateLock = Mutex(())
+    nonisolated let updateLock = Mutex(0)
     nonisolated let selectionStorage = MarkdownSelectionStorage()
 
     public nonisolated init(document: MarkdownDocument = MarkdownDocument(), style: MarkdownStyle = .default) {
@@ -55,7 +55,8 @@ open class MarkdownNode: Node, MarkdownBlockParent, MarkdownRendering, MarkdownR
     public nonisolated var document: MarkdownDocument {
         get { state.withLock { $0.document } }
         set {
-            updateLock.withLock { _ in
+            updateLock.withLock { generation in
+                generation += 1
                 state.withLock {
                     $0.isStreaming = false
                     $0.streamMatchesDocument = false
@@ -71,7 +72,12 @@ open class MarkdownNode: Node, MarkdownBlockParent, MarkdownRendering, MarkdownR
     }
 
     public nonisolated func set(markdown: String) {
-        updateLock.withLock { _ in
+        _ = replaceInput(markdown)
+    }
+
+    nonisolated func replaceInput(_ markdown: String) -> Int {
+        updateLock.withLock { generation in
+            generation += 1
             var stream = MarkdownStream(options: options)
             stream.append(markdown)
             state.withLock {
@@ -80,11 +86,18 @@ open class MarkdownNode: Node, MarkdownBlockParent, MarkdownRendering, MarkdownR
                 $0.streamMatchesDocument = true
             }
             applyLocked(document: stream.document, restyle: false)
+            return generation
         }
     }
 
     public nonisolated func append(markdown: String) {
-        updateLock.withLock { _ in
+        _ = appendInput(markdown, generation: nil)
+    }
+
+    nonisolated func appendInput(_ markdown: String, generation: Int?) -> Bool {
+        updateLock.withLock { current in
+            guard generation == nil || current == generation else { return false }
+            if generation == nil { current += 1 }
             var (stream, wasInSync) = state.withLock { ($0.stream, $0.streamMatchesDocument) }
             stream.append(markdown)
             let firstChanged: Int? = wasInSync && stream.removedBlockIDs.isEmpty
@@ -98,11 +111,18 @@ open class MarkdownNode: Node, MarkdownBlockParent, MarkdownRendering, MarkdownR
             MarkdownStreamingUpdate.perform {
                 applyLocked(document: stream.document, restyle: false, firstChangedIndex: firstChanged)
             }
+            return true
         }
     }
 
     public nonisolated func finishStreaming() {
-        updateLock.withLock { _ in
+        finishInput(generation: nil)
+    }
+
+    nonisolated func finishInput(generation: Int?) {
+        updateLock.withLock { current in
+            guard generation == nil || current == generation else { return }
+            current += 1
             let document = state.withLock { state -> MarkdownDocument? in
                 guard state.isStreaming else { return nil }
                 state.isStreaming = false

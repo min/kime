@@ -5,6 +5,9 @@ import KimeNodes
 import UIKit
 
 protocol MarkdownRenderingHost: AnyObject, Sendable {
+    nonisolated func replaceInput(_ text: String) -> Int
+    nonisolated func appendInput(_ text: String, generation: Int?) -> Bool
+    nonisolated func finishInput(generation: Int?)
     nonisolated func restyle()
     nonisolated func rebuildAll()
 }
@@ -20,6 +23,60 @@ public protocol MarkdownRendering: AnyObject, Sendable {
 }
 
 public extension MarkdownRendering {
+    nonisolated func append(_ chunk: String) {
+        append(markdown: chunk)
+    }
+
+    /// Replaces content and renders chunks in order. Each batch contains at most `batchSize` chunks.
+    /// On cancellation or source failure, finalize the last displayed batch and propagate the error.
+    /// A newer document or stream supersedes this one even if its producer has not finished.
+    @concurrent nonisolated func stream<Chunks: AsyncSequence & Sendable>(
+        _ chunks: Chunks, batchSize: Int = 1
+    ) async throws where Chunks.Element == String {
+        try Task.checkCancellation()
+        let generation = beginStream()
+        try await consume(chunks, batchSize: batchSize, generation: generation)
+    }
+
+    /// SwiftUI reserves its generation during the synchronous view update. A delayed task
+    /// must never replace a newer document when it starts running.
+    package nonisolated func beginStream() -> Int? {
+        if let host { return host.replaceInput("") }
+        set(markdown: "")
+        return nil
+    }
+
+    @concurrent package nonisolated func consume<Chunks: AsyncSequence & Sendable>(
+        _ chunks: Chunks, batchSize: Int, generation: Int?
+    ) async throws where Chunks.Element == String {
+        precondition(batchSize > 0, "A Markdown batch needs at least one chunk")
+        let target = host
+        defer {
+            if let target { target.finishInput(generation: generation) } else { finishStreaming() }
+        }
+        func emit(_ text: String) throws {
+            if let target {
+                guard target.appendInput(text, generation: generation) else { throw CancellationError() }
+            } else {
+                append(markdown: text)
+            }
+        }
+        var pending = ""
+        var count = 0
+        for try await chunk in chunks {
+            try Task.checkCancellation()
+            pending += chunk
+            count += 1
+            if count == batchSize {
+                try emit(pending)
+                pending = ""
+                count = 0
+            }
+        }
+        try Task.checkCancellation()
+        if count > 0 { try emit(pending) }
+    }
+
     // swiftformat:sort:begin
     nonisolated var baseURL: URL? {
         get { environment.baseURL }

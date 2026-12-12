@@ -52,62 +52,40 @@ actor FeedStore {
     }
 }
 
-/// A feed cell laid out with the builder through `HasLayoutBody`. Created and measured off the
+/// A feed cell laid out with the builder through `ModelCellNode`. Created and measured off the
 /// main actor; the subnodes are `let`s, so the nonisolated `body` can read them.
-final class ModernFeedCellNode: CellNode, HasLayoutBody {
-    let avatar = ImageNode(image: nil)
-    let author: TextNode
-    let text: TextNode
-    let likes: TextNode
-    let like = ButtonNode(title: "Like")
-    nonisolated let showsLikes: Bool
+final class ModernFeedCellNode: ModelCellNode<FeedPost> {
+    let avatar = ImageNode(image: nil).frame(width: 44, height: 44)
+    let author = TextNode("").font(.headline).lineLimit(1)
+    let text = TextNode("").font(.body)
+    let likes = TextNode("").font(.caption1).foregroundColor(.secondaryLabel)
+    let like = ButtonNode("Like")
 
-    nonisolated init(post: FeedPost) {
-        author = TextNode(text: post.author, font: .preferredFont(forTextStyle: .headline), lineLimit: 1)
-        text = TextNode(text: post.text, font: .preferredFont(forTextStyle: .body))
-        likes = TextNode(
-            text: "\(post.likes) likes",
-            font: .preferredFont(forTextStyle: .caption1),
-            color: .secondaryLabel
-        )
-        showsLikes = post.likes > 0
-        super.init()
-        nodeModel = post
-        managesSubnodes = true
-        avatar.style.preferredSize = CGSize(width: 44, height: 44)
+    nonisolated override func update(with model: FeedPost) {
+        author.text = model.author
+        text.text = model.text
+        likes.text = "\(model.likes) likes"
     }
 
-    nonisolated var body: LayoutBody {
+    nonisolated override var body: LayoutBody {
         Row(alignment: .top, spacing: 12) {
             avatar
             Column(alignment: .leading, spacing: 4) {
                 author.flex(shrink: 1)
                 text
                 Row(spacing: 8) {
-                    if showsLikes {
+                    if let model, model.likes > 0 {
                         likes
                     }
                     Space()
                     like
                 }
-                .alignSelf(alignment: .stretch)
+                .alignSelf(.stretch)
             }
-            .flex(grow: 1)
-            .flex(shrink: 1)
+            .flex(grow: 1, shrink: 1)
         }
-        .padding(edges: .horizontal, length: 16)
-        .padding(edges: .vertical, length: 10)
-    }
-
-    nonisolated override func layout(sizeRange: SizeRange) -> (any LayoutContainer)? {
-        bodyContainer
-    }
-
-    /// A reconfigured post with the same author keeps this node (see `nodeModelProvider`).
-    nonisolated override func canUpdate(nodeModel: any Sendable) -> Bool {
-        guard let post = nodeModel as? FeedPost else { return false }
-        likes.set(text: "\(post.likes) likes", font: .preferredFont(forTextStyle: .caption1), color: .secondaryLabel)
-        return true
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
     }
 }
 
@@ -141,7 +119,7 @@ final class ModernFeedViewController: NodeViewController<CollectionNode> {
         dataSource = CollectionDiffableDataSource(collectionNode: node) { [unowned self] _, _, id in
             // Main actor: look the post up; the returned factory builds the node off the main actor.
             let post = posts[id] ?? FeedPost(id: id, author: "", text: "", likes: 0)
-            return { ModernFeedCellNode(post: post) }
+            return { ModernFeedCellNode(model: post) }
         }
         dataSource.nodeModelProvider = { [unowned self] id in posts[id] }
         node.invalidUpdateHandler = { error in assertionFailure(error.message) }
@@ -171,7 +149,7 @@ final class ModernFeedViewController: NodeViewController<CollectionNode> {
     func remove(_ id: Int) {
         var snapshot = dataSource.snapshot()
         snapshot.delete(items: [id])
-        dataSource.apply(snapshot: snapshot, completion: nil)
+        dataSource.apply(snapshot)
     }
 
     func selectedPost(at indexPath: IndexPath) -> FeedPost? {

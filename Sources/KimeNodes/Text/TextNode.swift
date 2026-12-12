@@ -12,7 +12,14 @@ import UIKit
 open class TextNode: ControlNode, TextDisplaying, TextNodeBacking {
     // MARK: - Stored state
 
+    struct PlainStyle: Sendable {
+        var font: UIFont?
+        var style: UIFont.TextStyle?
+        var color: UIColor?
+    }
+
     struct State: Sendable {
+        var plainStyle: PlainStyle?
         var common = TextCommonState()
         var textContainer = TextContainer()
         var lastLayout: TextLayout?
@@ -55,6 +62,7 @@ open class TextNode: ControlNode, TextDisplaying, TextNodeBacking {
         set {
             let text = newValue ?? .empty
             let oldText: AttributedText?? = textStorage.withLock { state in
+                state.plainStyle = nil
                 guard state.common.attributedText != text else { return .none }
                 let old = state.common.attributedText
                 state.common.attributedText = text
@@ -65,6 +73,45 @@ open class TextNode: ControlNode, TextDisplaying, TextNodeBacking {
             guard case .some(let oldAttributedText) = oldText else { return }
             finishAttributedTextChange(oldLength: oldAttributedText?.length ?? 0, newText: text)
         }
+    }
+
+    /// Keep the style of empty labels too. Commit the text and its style together before invalidating layout.
+    nonisolated func editPlainText(
+        matching expectedStyle: UIFont.TextStyle? = nil,
+        _ edit: (inout String, inout PlainStyle) -> Void
+    ) {
+        let change = textStorage.withLock { state -> (Int, AttributedText)? in
+            if let expectedStyle, state.plainStyle?.style != expectedStyle { return nil }
+            let old = state.common.attributedText ?? .empty
+            var style = state.plainStyle ?? PlainStyle()
+            var string = old.string
+            edit(&string, &style)
+            let copy = old.mutableCopy()
+            if string != old.string {
+                let first = old.isEmpty ? [:] : copy.attributes(at: 0, effectiveRange: nil)
+                copy.setAttributedString(NSAttributedString(string: string, attributes: first))
+            }
+            let range = NSRange(location: 0, length: copy.length)
+            if let font = style.font { copy.addAttribute(.font, value: font, range: range) }
+            if let color = style.color { copy.addAttribute(.foregroundColor, value: color, range: range) }
+            state.plainStyle = style
+            let updated = AttributedText(attributedString: copy)
+            guard updated != old else { return nil }
+            state.common.attributedText = updated
+            state.textContainer.truncationToken = nil
+            state.lastPrepared = nil
+            return (old.length, updated)
+        }
+        if let change { finishAttributedTextChange(oldLength: change.0, newText: change.1) }
+    }
+
+    nonisolated open override func asyncTraitCollectionDidChange(previous: TraitCollection) {
+        super.asyncTraitCollectionDidChange(previous: previous)
+        let traits = traitCollection
+        guard traits.preferredContentSizeCategory != previous.preferredContentSizeCategory,
+              let style = textStorage.withLock({ $0.plainStyle?.style }) else { return }
+        let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits.uiTraitCollection)
+        editPlainText(matching: style) { _, attributes in attributes.font = font }
     }
 
     nonisolated open var truncationAttributedText: AttributedText? {

@@ -538,6 +538,17 @@ open class CollectionNode: Node, RangeManagingNode, RangeModeUpdating {
         try await listOnDidFinishProcessingUpdates()
     }
 
+    /// Suspend until processing finishes. Cancelling the waiter leaves submitted updates intact.
+    public func waitUntilUpdated() async throws {
+        try await whenUpdatesFinish()
+    }
+
+    /// Synchronously commit pending updates. Prefer `waitUntilUpdated()` from async code.
+    public func flushPendingUpdates() {
+        waitForUpdates()
+    }
+
+    /// Synchronous compatibility entry point. See `flushPendingUpdates()`.
     public func waitForUpdates() {
         collectionViewIfLoaded?.waitUntilAllUpdatesAreCommitted()
     }

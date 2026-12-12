@@ -78,20 +78,14 @@ public extension LayoutElement {
         return self
     }
 
-    @inlinable @discardableResult func frame(width: Dimension? = nil, height: Dimension? = nil) -> Self {
-        if let width {
-            style.width = width
-        }
-        if let height {
-            style.height = height
-        }
-        return self
-    }
-
+    /// Set only the specified dimensions. Use `scoped()` first for layout-local constraints.
     @inlinable @discardableResult func frame(
+        width: Dimension? = nil, height: Dimension? = nil,
         minWidth: Dimension? = nil, maxWidth: Dimension? = nil,
         minHeight: Dimension? = nil, maxHeight: Dimension? = nil
     ) -> Self {
+        if let width { style.width = width }
+        if let height { style.height = height }
         if let minWidth {
             style.minWidth = minWidth
         }
@@ -204,5 +198,40 @@ public extension LayoutElement {
             spec.wrapsCorner = true
         }
         return spec
+    }
+}
+
+public extension LayoutElement {
+    /// Give this occurrence its own style without changing the underlying node or its identity.
+    /// Apply frame, spacing and flex modifiers to the wrapper returned here.
+    func scoped() -> WrapperLayout {
+        WrapperLayout(element: self)
+    }
+
+    @discardableResult func flex(grow: CGFloat, shrink: CGFloat, basis: Dimension? = nil) -> Self {
+        style.flexGrow = grow
+        style.flexShrink = shrink
+        if let basis { style.flexBasis = basis }
+        return self
+    }
+
+    @discardableResult func alignSelf(_ alignment: AlignSelf) -> Self {
+        alignSelf(alignment: alignment)
+    }
+
+    func padding(_ length: CGFloat) -> InsetLayout {
+        padding(length: length)
+    }
+
+    func padding(_ edges: PaddingEdges, _ length: CGFloat) -> InsetLayout {
+        padding(edges: edges, length: length)
+    }
+
+    func padding(_ insets: LayoutInsets) -> InsetLayout {
+        padding(insets: insets)
+    }
+
+    func aspectRatio(_ widthOverHeight: CGFloat) -> RatioLayout {
+        aspectRatio(widthOverHeight: widthOverHeight)
     }
 }

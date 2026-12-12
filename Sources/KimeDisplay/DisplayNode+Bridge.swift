@@ -643,10 +643,14 @@ public extension Node {
                 : bridgedValue(.semanticContentAttribute)
         }
         set {
-            withLock {
+            let changedDirection = withLock {
+                let traits = storage._traitCollection
+                let previous = Self.isRightToLeft(storage._semanticContentAttribute, traits: traits)
                 setBridgedValue(newValue, for: .semanticContentAttribute)
                 storage._semanticContentAttribute = newValue
+                return previous != Self.isRightToLeft(newValue, traits: traits)
             }
+            if changedDirection { invalidateLayout() }
         }
     }
 
@@ -740,5 +744,17 @@ public extension Node {
     nonisolated var hitTestSlop: UIEdgeInsets {
         get { withLock { storage._hitTestSlop } }
         set { withLock { storage._hitTestSlop = newValue } }
+    }
+}
+
+public extension Node {
+    @discardableResult nonisolated func contentMode(_ mode: UIView.ContentMode) -> Self {
+        contentMode = mode
+        return self
+    }
+
+    @discardableResult nonisolated func cornerRadius(_ radius: CGFloat) -> Self {
+        cornerRadius = radius
+        return self
     }
 }

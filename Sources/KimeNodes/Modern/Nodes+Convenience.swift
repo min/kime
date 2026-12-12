@@ -83,3 +83,79 @@ public extension ButtonNode {
         }
     }
 }
+
+public extension TextNode {
+    /// Creates a plain text node. A text style follows changes to the preferred content size.
+    nonisolated convenience init(_ text: String, font: UIFont.TextStyle? = nil, color: UIColor? = nil) {
+        self.init()
+        self.text = text
+        if let font { self.font(font) }
+        if let color { foregroundColor(color) }
+    }
+
+    nonisolated convenience init(_ text: AttributedString) {
+        self.init(swiftAttributedString: text)
+    }
+
+    /// Replacing plain text retains the first run's attributes. Use attributedText for mixed styles.
+    nonisolated var text: String {
+        get { attributedText?.string ?? "" }
+        set { editPlainText { text, _ in text = newValue } }
+    }
+
+    /// Applies a Dynamic Type style to the full string.
+    @discardableResult nonisolated func font(_ style: UIFont.TextStyle) -> Self {
+        let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: traitCollection.uiTraitCollection)
+        editPlainText { _, attributes in
+            attributes.font = font
+            attributes.style = style
+        }
+        return self
+    }
+
+    @discardableResult nonisolated func font(_ font: UIFont) -> Self {
+        editPlainText { _, attributes in
+            attributes.font = font
+            attributes.style = nil
+        }
+        return self
+    }
+
+    @discardableResult nonisolated func foregroundColor(_ color: UIColor) -> Self {
+        editPlainText { _, attributes in attributes.color = color }
+        return self
+    }
+
+    @discardableResult nonisolated func lineLimit(_ limit: Int) -> Self {
+        lineLimit = limit
+        return self
+    }
+}
+
+public extension AsyncImageNode {
+    nonisolated convenience init(url: URL?, placeholder: UIImage? = nil) {
+        self.init()
+        defaultImage = placeholder
+        self.url = url
+    }
+
+    @discardableResult nonisolated func placeholder(_ image: UIImage?) -> Self {
+        defaultImage = image
+        return self
+    }
+}
+
+public extension ButtonNode {
+    nonisolated convenience init(_ title: String, action: (@MainActor @Sendable () -> Void)? = nil) {
+        self.init(title: title)
+        if let action { onTap { _ in action() } }
+    }
+
+    nonisolated func setTitle(_ title: String, for state: UIControl.State = .normal) {
+        set(title: title, state: state)
+    }
+
+    nonisolated func setImage(_ image: UIImage?, for state: UIControl.State = .normal) {
+        set(image: image, state: state)
+    }
+}
