@@ -13,7 +13,8 @@ Texture is a continuation, under a different name and license, of the
 AsyncDisplayKit codebase originally developed by Facebook, Inc.
 
 Tests/KimeTestSupport/Fixtures contains reference images, test resources and the
-light-dark test image set, copied unmodified from the Texture repository's Tests directory.
+light-dark test image set, from the Texture repository's Tests directory. In AttributedStringsFixture0.plist,
+Kime masks email addresses, handles and web links while preserving text lengths.
 
 The layout builder (Sources/KimeLayout/LayoutBuilder*.swift, GridLayoutBuilder.swift,
 LayoutModifiers.swift) and the @NodeLayout macro (Integrations/KimeMacros) follow the API design

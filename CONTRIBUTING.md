@@ -1,6 +1,11 @@
 # Contributing to Kime
 
-Use a Mac with Swift 6.2 or newer, Xcode with the iOS and tvOS 26 SDKs or newer, and the iOS 26.5 simulator runtime. The snapshot tests use an iPhone 17 with that runtime. Install SwiftFormat and SwiftLint with `brew install swiftformat swiftlint`.
+Use a Mac with Swift 6.2 or newer, Xcode with the iOS and tvOS 26 SDKs or newer, and the iOS 26.5 simulator runtime. The snapshot tests use an iPhone 17 with that runtime. To use the same SwiftFormat and SwiftLint versions as CI, run the following from the repository root.
+
+```sh
+scripts/install-lint-tools.sh .build/lint-bin
+export PATH="$PWD/.build/lint-bin:$PATH"
+```
 
 ## Run a focused test
 

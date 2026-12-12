@@ -22,12 +22,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install missing lint tools
+      - name: Install pinned lint tools
         run: |
-          command -v swiftformat || brew install swiftformat
-          command -v swiftlint || brew install swiftlint
-          swiftformat --version
-          swiftlint version
+          scripts/install-lint-tools.sh "$RUNNER_TEMP/kime-bin"
+          echo "$RUNNER_TEMP/kime-bin" >> "$GITHUB_PATH"
       - run: make lint
       - run: make verify-pure
 

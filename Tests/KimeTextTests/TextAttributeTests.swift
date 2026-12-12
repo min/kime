@@ -242,8 +242,9 @@ import UIKit
         #expect(string.string == TextToken.attachment)
         #expect(string.textAttribute(key: .attachment, index: 0)?.content == .image(image: image))
         let metrics = Reference.lineMetrics(string)
-        #expect(metrics.ascent == 0.5 * 20 + 12)
-        #expect(metrics.descent == 20 - (0.5 * 20 + 12) + 0.0 || metrics.descent >= 0)
+        // Apple Color Emoji metrics for the 20-point attachment.
+        #expect(metrics.ascent == 22)
+        #expect(metrics.descent == 6.875)
     }
 
     // new: TextAttachment equality compares content by identity
