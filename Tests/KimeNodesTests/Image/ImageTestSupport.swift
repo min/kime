@@ -51,10 +51,13 @@ enum ImageTestImages {
 
 // MARK: - Polling
 
-/// Poll alongside the main-actor source providers and event handlers. A background poller
-/// can exhaust its entire budget before the main actor gets to start a request.
-@MainActor @discardableResult
-func imageEventually(timeout: Duration = .seconds(10), _ condition: @Sendable () -> Bool) async -> Bool {
+/// Poll on the caller's actor. UI tests must give main-actor providers a chance to run,
+/// while URL protocol tests must be able to open their gates independently of the UI.
+@discardableResult func imageEventually(
+    timeout: Duration = .seconds(10),
+    isolation: isolated (any Actor)? = #isolation,
+    _ condition: @Sendable () -> Bool
+) async -> Bool {
     // As `waitUntil`: gives up only after the timeout has passed and the condition was polled as
     // often as an idle machine would have allowed, so a starved test does not time out spuriously.
     let clock = ContinuousClock()
@@ -214,8 +217,12 @@ final class ImageFakeLoader: ImageLoader {
     }
 
     /// Waits until at least `count` loads started; returns the requests (empty on timeout).
-    func waitForRequests(_ count: Int, timeout: Duration = .seconds(10)) async -> [ImageRequest] {
-        let reached = await imageEventually(timeout: timeout) { self.requests.count >= count }
+    func waitForRequests(
+        _ count: Int,
+        timeout: Duration = .seconds(10),
+        isolation: isolated (any Actor)? = #isolation
+    ) async -> [ImageRequest] {
+        let reached = await imageEventually(timeout: timeout, isolation: isolation) { self.requests.count >= count }
         return reached ? requests : []
     }
 
@@ -651,7 +658,7 @@ final class ImageStubURLProtocol: URLProtocol {
         }
         if stub.waitsForGate {
             // startLoading is synchronous: poll the registry until the test opens the gate.
-            let deadline = Date(timeIntervalSinceNow: 10)
+            let deadline = Date(timeIntervalSinceNow: request.timeoutInterval)
             while Date() < deadline {
                 let record = Self.record(for: url)
                 if record.gateOpen || record.stopCount > 0 {
@@ -659,7 +666,10 @@ final class ImageStubURLProtocol: URLProtocol {
                 }
                 Thread.sleep(forTimeInterval: 0.005)
             }
-            if Self.record(for: url).stopCount > 0 {
+            let record = Self.record(for: url)
+            guard record.stopCount == 0 else { return }
+            guard record.gateOpen else {
+                client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
                 return
             }
         }
