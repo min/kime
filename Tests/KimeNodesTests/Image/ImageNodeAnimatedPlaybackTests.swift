@@ -86,13 +86,11 @@ import UIKit
         buffer.advance(to: 1)
         #expect(await imageEventually { buffer.decodeLog.count >= 4 })
         #expect(buffer.decodeLog == [0, 1, 2, 3])
-        if case .ready = buffer.frame(at: 0) {
-            Issue.record("frame 0 left the window and should have been dropped")
-        }
 
-        // Wrapping around: the window after the last frame continues at frame 0; frame 1 is kept.
+        // Looking up a missing frame moves the window and schedules a decode. Verify eviction
+        // by observing the second decode of 0 after wraparound, while 1 stays cached.
         buffer.advance(to: 9)
-        #expect(await imageEventually { buffer.decodeLog.suffix(2) == [9, 0] })
+        #expect(await imageEventually { !buffer.isDecoding })
         #expect(buffer.decodeLog == [0, 1, 2, 3, 9, 0])
         if case .ready = buffer.frame(at: 1) {} else {
             Issue.record("frame 1 stayed in the window and should have been kept")

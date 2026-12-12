@@ -51,9 +51,9 @@ enum ImageTestImages {
 
 // MARK: - Polling
 
-/// Polls `condition` every few milliseconds until it holds or `timeout` passes; returns whether it
-/// held. For conditions observed through fakes (no main run loop needed).
-@discardableResult
+/// Poll alongside the main-actor source providers and event handlers. A background poller
+/// can exhaust its entire budget before the main actor gets to start a request.
+@MainActor @discardableResult
 func imageEventually(timeout: Duration = .seconds(10), _ condition: @Sendable () -> Bool) async -> Bool {
     // As `waitUntil`: gives up only after the timeout has passed and the condition was polled as
     // often as an idle machine would have allowed, so a starved test does not time out spuriously.
