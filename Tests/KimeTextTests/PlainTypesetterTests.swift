@@ -36,7 +36,7 @@ private struct Generator {
     }
 }
 
-private let words = """
+private let latinWords = """
 lorem ipsum dolor sit amet consectetur adipiscing elit aliquam gravida metus non tincidunt arcu quam \
 vulputate magna nec semper libero in quisque turpis erat congue eros at lacus café naïve façade über \
 straße smörgåsbord office affluence fjord waffle 1234 56.78 (parenthesised) "quoted" don't — – … \
@@ -82,7 +82,7 @@ private func makeCorpus(count: Int, seed: UInt64) -> [NSAttributedString] {
     return (0..<count).map { _ in
         var parts: [String] = []
         for _ in 0..<rng.int(1...90) {
-            parts.append(rng.chance(0.1) ? rng.pick(otherWords) : rng.pick(words))
+            parts.append(rng.chance(0.1) ? rng.pick(otherWords) : rng.pick(latinWords))
         }
         let text = parts.joined(separator: rng.chance(0.9) ? " " : "  ")
         let size = CGFloat(rng.int(8...40)) + (rng.chance(0.2) ? 0.5 : 0)
@@ -227,7 +227,8 @@ private func expectSameLayout(_ typeset: TextLayout, _ framed: TextLayout, _ com
                     $0.lineSpacing = CGFloat(rng.int(0...4)); $0.lineBreakMode = .byWordWrapping
                 }
             }
-            let words = (0..<rng.int(1...120)).map { _ in rng.chance(0.03) ? rng.pick(otherWords) : rng.pick(words) }
+            let words = (0..<rng.int(1...120))
+                .map { _ in rng.chance(0.03) ? rng.pick(otherWords) : rng.pick(latinWords) }
             let string = NSMutableAttributedString(string: words.joined(separator: " ") + ".", attributes: attributes)
             if rng.chance(0.33) {
                 let start = rng.int(0...string.length - 1)
