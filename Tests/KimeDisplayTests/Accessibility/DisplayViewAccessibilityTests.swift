@@ -587,10 +587,9 @@ private final class AccessibilityCustomActionRecordingNode: Node {
 
         var elements: [Any] = [node2, node4, node3, node1]
         AccessibilityCollection.sortElements(&elements)
-        #expect((elements[0] as AnyObject) === node1)
-        #expect((elements[1] as AnyObject) === node2)
-        #expect((elements[2] as AnyObject) === node3)
-        #expect((elements[3] as AnyObject) === node4)
+        let actual = elements.map { ObjectIdentifier($0 as AnyObject) }
+        let expected = [node1, node2, node3, node4].map(ObjectIdentifier.init)
+        #expect(actual == expected)
     }
 
     // upstream: ASDisplayViewAccessibilityTests.testCustomAccessibilitySort
@@ -619,10 +618,9 @@ private final class AccessibilityCustomActionRecordingNode: Node {
 
         var elements: [Any] = [node2, node4, node3, node1]
         AccessibilityCollection.sortElements(&elements)
-        #expect((elements[0] as AnyObject) === node1)
-        #expect((elements[1] as AnyObject) === node2)
-        #expect((elements[2] as AnyObject) === node3)
-        #expect((elements[3] as AnyObject) === node4)
+        let actual = elements.map { ObjectIdentifier($0 as AnyObject) }
+        let expected = [node1, node2, node3, node4].map(ObjectIdentifier.init)
+        #expect(actual == expected)
     }
 
     // upstream: ASDisplayViewAccessibilityTests.testSubnodeIsModal

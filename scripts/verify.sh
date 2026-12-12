@@ -3,9 +3,9 @@
 #
 #   scripts/verify.sh <Module|pure|all> [build|test|tsan|full]
 #
-#   Module  one of KimeCore KimeLayout KimeData (run on the macOS host)
+#   Module  one of KimeCore KimeLayout KimeData KimeMarkdown (run on the macOS host)
 #           or KimeText KimeDisplay KimeNodes KimeLists KimeControllers (iOS simulator)
-#   pure    all three host modules
+#   pure    all four host modules
 #   all     the whole package on the simulator (includes the host modules' tests)
 #
 #   build   compile sources and tests, then the unsafe-annotation check  (spec-pass gate)
@@ -39,6 +39,15 @@ no_races() {
 
 pure() {
   local module=$1 mode=$2 filter=()
+  # Swift 6.3 runs all host suites in one process. Under TSan, the parser stress
+  # tests can starve the main-thread tests on smaller CI runners.
+  if [[ $module == pure && $mode == tsan ]]; then
+    local target
+    for target in $PURE_MODULES; do
+      KIME_ONLY= pure "$target" tsan
+    done
+    return
+  fi
   [[ $module != pure ]] && filter=(--filter "^${module}Tests\\.")
   [[ $module != pure && -n ${KIME_ONLY:-} ]] && filter=(--filter "^${module}Tests\\.(${KIME_ONLY//,/|})[./]")
   case $mode in
@@ -49,8 +58,8 @@ pure() {
     tsan)  step "swift test $module (host, Thread Sanitizer)"
            mkdir -p .build-tsan
            KIME_PURE=1 TSAN_OPTIONS=halt_on_error=1 swift test --sanitize=thread --scratch-path .build-tsan \
-             ${filter[@]+"${filter[@]}"} 2>&1 | tee .build-tsan/verify-tsan.log
-           no_races .build-tsan/verify-tsan.log ;;
+             ${filter[@]+"${filter[@]}"} 2>&1 | tee ".build-tsan/verify-$module-tsan.log"
+           no_races ".build-tsan/verify-$module-tsan.log" ;;
   esac
 }
 
